@@ -30,6 +30,7 @@ const args = process.argv.slice(2);
 const wantsJson = args.includes("--json");
 const positional = args.filter((a) => !a.startsWith("--"));
 const command = positional[0];
+const REPORT_SECTIONS = ["overview", "competitors", "sources", "mentions", "prompts"];
 
 const USAGE = `fulcru - get named by AI search engines
 
@@ -37,7 +38,7 @@ const USAGE = `fulcru - get named by AI search engines
   write <promptId>         write the page that closes one gap
   publish <pageId> <url>   mark it live; starts measuring from that moment
   delta                    what your published pages actually did
-  report [section]         overview | competitors | sources | mentions | prompts
+  report [section]         ${REPORT_SECTIONS.join(" | ")}
 
   --json                   raw payload instead of terse lines
 
@@ -94,6 +95,10 @@ async function main() {
   if (!command || command === "help" || command === "--help") {
     out(USAGE);
     return;
+  }
+  const section = positional[1] ?? "overview";
+  if (command === "report" && !REPORT_SECTIONS.includes(section)) {
+    die(`fulcru: unknown report section. Choose one of: ${REPORT_SECTIONS.join(", ")}`);
   }
   if (!TOKEN) {
     die("fulcru: FULCRU_TOKEN is not set. Get one at Settings -> Integrations.");
@@ -162,7 +167,6 @@ async function main() {
     }
 
     case "report": {
-      const section = positional[1] ?? "overview";
       const data = await call("fulcru_visibility", { section });
       if (wantsJson) return out(JSON.stringify(data));
       if (Array.isArray(data)) {
